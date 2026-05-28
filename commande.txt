@@ -1,0 +1,45 @@
+• Voici les commandes utiles pour lancer ton nouveau programme Python, selon ce que tu veux faire.
+
+  Pour installer les dépendances :
+
+  pip install -e ".[dev]"
+
+  Pour lancer l’API :
+
+  uvicorn app.main:app --reload
+
+  Pour utiliser le CLI DRM :
+
+  python cli.py protect image.png
+  python cli.py protect image.png --skip-ipfs --skip-blockchain
+  python cli.py verify <cid>
+  python cli.py register <cid> <watermark_hash>
+npx hardhat node
+
+npx hardhat run scripts/deploy.js --network localhost
+  Pour préparer le dataset :
+
+  python prepare_dataset.py --images --output-dir ./data
+  python prepare_dataset.py --videos --output-dir ./data
+  python prepare_dataset.py --all --output-dir ./data
+
+  Pour entraîner le détecteur sur dataset :
+
+  python train_watermark_detector.py --data-dir ./data --model resnet50 --epochs 8
+
+  Version rapide :
+
+  python train_watermark_detector.py --data-dir ./data --model resnet50 --epochs 3 --max-images 100
+
+  Pour tester la robustesse du watermark :
+
+  python benchmark_watermark_robustness.py --data-dir ./data/test/images --alpha 0.005
+
+  Version rapide :
+
+  python benchmark_watermark_robustness.py --data-dir ./data/test/images --alpha 0.005 --max-images 20
+
+  Pour lancer les tests :
+
+  pytest tests/ -v --cov
+

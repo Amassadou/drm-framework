@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual env
+venv/
+.env
+
+# Models
+*.pt
+*.pth
+*.ckpt
+
+# Dataset
+data/
+datasets/
+
+# Generated files
+artifacts/
+outputs/
+logs/
+
+# Node
+node_modules/
+
+# Images/videos temporaires
+*.mp4
+*.avi
+*.zip
+*.tar.gz

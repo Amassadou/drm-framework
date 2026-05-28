@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DRM Framework — Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .upload-zone { transition: all 0.3s; }
+        .upload-zone:hover { border-color: #6366f1; background: #eef2ff; }
+        .step-done { background: #dcfce7; border-color: #22c55e; }
+        .step-active { background: #fef9c3; border-color: #eab308; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <nav class="bg-indigo-700 text-white px-6 py-4 shadow-lg">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold">🛡️ DRM Framework</h1>
+            <span class="text-sm opacity-75">FWHT → ResNet → IPFS → Blockchain</span>
+        </div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto p-6 space-y-8">
+        <!-- Auth -->
+        <section class="bg-white rounded-xl shadow p-6">
+            <h2 class="text-lg font-semibold mb-4">🔐 Authentification</h2>
+            <div class="flex gap-4">
+                <input id="username" type="text" placeholder="Username" value="admin" class="border rounded px-3 py-2 flex-1">
+                <input id="password" type="password" placeholder="Password" class="border rounded px-3 py-2 flex-1">
+                <button onclick="authenticate()" class="bg-indigo-600 text-white px-6 py-2 rounded hover:bg-indigo-700 font-medium">Login</button>
+            </div>
+            <p id="authStatus" class="mt-2 text-sm text-gray-500"></p>
+        </section>
+
+        <!-- Pipeline Steps -->
+        <div class="grid grid-cols-4 gap-3">
+            <div id="step1" class="border-2 rounded-lg p-3 text-center text-sm">
+                <div class="text-2xl mb-1">🖼️</div>
+                <div class="font-medium">1. Marquage</div>
+                <div class="text-xs text-gray-500">FWHT</div>
+            </div>
+            <div id="step2" class="border-2 rounded-lg p-3 text-center text-sm">
+                <div class="text-2xl mb-1">🧠</div>
+                <div class="font-medium">2. Analyse IA</div>
+                <div class="text-xs text-gray-500">ResNet</div>
+            </div>
+            <div id="step3" class="border-2 rounded-lg p-3 text-center text-sm">
+                <div class="text-2xl mb-1">📦</div>
+                <div class="font-medium">3. IPFS</div>
+                <div class="text-xs text-gray-500">Pinata</div>
+            </div>
+            <div id="step4" class="border-2 rounded-lg p-3 text-center text-sm">
+                <div class="text-2xl mb-1">⛓️</div>
+                <div class="font-medium">4. Blockchain</div>
+                <div class="text-xs text-gray-500">Smart Contract</div>
+            </div>
+        </div>
+
+        <!-- Upload -->
+        <section class="bg-white rounded-xl shadow p-6">
+            <h2 class="text-lg font-semibold mb-4">📤 Protéger une image</h2>
+            <div class="upload-zone border-2 border-dashed rounded-xl p-8 text-center cursor-pointer" onclick="document.getElementById('fileInput').click()">
+                <input id="fileInput" type="file" accept="image/*" class="hidden" onchange="handleFile(this)">
+                <p class="text-gray-500" id="fileLabel">Cliquez ou glissez une image ici</p>
+            </div>
+            <button onclick="protectImage()" id="protectBtn" class="mt-4 w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 font-semibold disabled:opacity-50" disabled>
+                🛡️ Lancer la protection DRM
+            </button>
+        </section>
+
+        <!-- Results -->
+        <section id="results" class="hidden bg-white rounded-xl shadow p-6 space-y-4">
+            <h2 class="text-lg font-semibold">📊 Résultats</h2>
+            <div id="resultContent" class="space-y-3 text-sm font-mono"></div>
+        </section>
+
+        <!-- Verify -->
+        <section class="bg-white rounded-xl shadow p-6">
+            <h2 class="text-lg font-semibold mb-4">🔍 Vérifier les droits</h2>
+            <div class="flex gap-4">
+                <input id="verifyCid" type="text" placeholder="CID IPFS" class="border rounded px-3 py-2 flex-1">
+                <button onclick="verifyRights()" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 font-medium">Vérifier</button>
+            </div>
+            <div id="verifyResult" class="mt-3 text-sm"></div>
+        </section>
+    </main>
+
+    <script>
+    let token = '';
+    let selectedFile = null;
+
+    async function readJsonSafely(response) {
+        const text = await response.text();
+        try {
+            return text ? JSON.parse(text) : {};
+        } catch {
+            return { detail: text || `HTTP ${response.status}` };
+        }
+    }
+
+    async function authenticate() {
+        const form = new URLSearchParams();
+        form.append('username', document.getElementById('username').value);
+        form.append('password', document.getElementById('password').value);
+        try {
+            const r = await fetch('/api/v1/auth/token', { method: 'POST', body: form });
+            const data = await readJsonSafely(r);
+            if (r.ok && data.access_token) {
+                token = data.access_token;
+                document.getElementById('authStatus').innerHTML = '<span class="text-green-600">✅ Authentifié</span>';
+            } else {
+                document.getElementById('authStatus').innerHTML = `<span class="text-red-600">❌ ${data.detail || 'Échec du login'}</span>`;
+            }
+        } catch(e) {
+            document.getElementById('authStatus').innerHTML = '<span class="text-red-600">❌ Erreur: '+e.message+'</span>';
+        }
+    }
+
+    function handleFile(input) {
+        selectedFile = input.files[0];
+        document.getElementById('fileLabel').textContent = selectedFile ? selectedFile.name : 'Cliquez ou glissez une image ici';
+        document.getElementById('protectBtn').disabled = !selectedFile;
+    }
+
+    function setStep(n, state) {
+        const el = document.getElementById('step'+n);
+        el.className = 'border-2 rounded-lg p-3 text-center text-sm ' + (state === 'active' ? 'step-active' : state === 'done' ? 'step-done' : '');
+    }
+
+    async function protectImage() {
+        if (!token) return alert('Veuillez vous authentifier d\'abord');
+        if (!selectedFile) return;
+
+        // Reset steps
+        for (let i=1;i<=4;i++) setStep(i,'');
+
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+
+        setStep(1, 'active');
+
+        try {
+            const r = await fetch('/api/v1/protect', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + token },
+                body: formData
+            });
+            const data = await readJsonSafely(r);
+
+            if (!r.ok) {
+                throw new Error(data.detail || `HTTP ${r.status}`);
+            }
+
+            // Simulate step progression
+            setStep(1,'done'); setStep(2,'active');
+            await new Promise(r=>setTimeout(r,500));
+            setStep(2,'done'); setStep(3,'active');
+            await new Promise(r=>setTimeout(r,500));
+            setStep(3,'done'); setStep(4,'active');
+            await new Promise(r=>setTimeout(r,500));
+            setStep(4,'done');
+            const results = document.getElementById('results');
+            results.classList.remove('hidden');
+            document.getElementById('resultContent').innerHTML = `
+                <div class="bg-green-50 border border-green-200 rounded p-3">
+                    <strong>Watermark:</strong> PSNR=${data.watermark_metrics?.psnr_db} dB | NC=${data.watermark_metrics?.nc}
+                </div>
+                <div class="bg-blue-50 border border-blue-200 rounded p-3">
+                    <strong>WatermarkHash:</strong> ${data.ai_analysis?.watermarkHash || 'N/A'}
+                </div>
+                <div class="bg-purple-50 border border-purple-200 rounded p-3">
+                    <strong>IPFS CID:</strong> ${data.ipfs?.cid || 'N/A'}<br>
+                    <strong>Gateway:</strong> <a href="${data.ipfs?.gateway_url}" target="_blank" class="text-blue-600 underline">${data.ipfs?.gateway_url || ''}</a>
+                </div>
+                <div class="bg-orange-50 border border-orange-200 rounded p-3">
+                    <strong>Blockchain TX:</strong> ${data.blockchain?.tx_hash || data.blockchain?.error || 'N/A'}<br>
+                    <strong>Status:</strong> ${data.blockchain?.status || 'N/A'}
+                </div>
+            `;
+        } catch(e) {
+            alert('Erreur: ' + e.message);
+            for(let i=1;i<=4;i++) setStep(i,'');
+        }
+    }
+
+    async function verifyRights() {
+        const cid = document.getElementById('verifyCid').value;
+        if (!cid) return;
+        try {
+            const r = await fetch('/api/v1/verify/' + encodeURIComponent(cid));
+            const data = await readJsonSafely(r);
+            if (!r.ok) {
+                throw new Error(data.detail || `HTTP ${r.status}`);
+            }
+            document.getElementById('verifyResult').innerHTML = data.exists
+                ? `<div class="bg-green-50 border border-green-200 rounded p-3">✅ <strong>Propriétaire:</strong> ${data.owner}<br><strong>Hash:</strong> ${data.watermarkHash}<br><strong>Date:</strong> ${new Date(data.timestamp*1000).toLocaleString()}</div>`
+                : `<div class="bg-red-50 border border-red-200 rounded p-3">❌ Aucun droit trouvé pour ce CID</div>`;
+        } catch(e) {
+            document.getElementById('verifyResult').innerHTML = `<span class="text-red-600">Erreur: ${e.message}</span>`;
+        }
+    }
+    </script>
+</body>
+</html>
